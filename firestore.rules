@@ -1,0 +1,270 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'c7739269@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 5 && val.size() <= 160 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidOptionalUrl(val) {
+      return val is string && val.size() <= 500;
+    }
+
+    function isValidStringArray(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 200));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'companyName', 'tagline', 'introDescription', 'mission', 'vision',
+          'telephone', 'whatsappNumber', 'whatsappUrl', 'publicEmail',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'companyName', 'tagline', 'introDescription', 'mission', 'vision',
+          'telephone', 'whatsappNumber', 'whatsappUrl', 'publicEmail',
+          'linkedinUrl', 'twitterUrl', 'facebookUrl', 'instagramUrl',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 100 &&
+        data.tagline is string && data.tagline.size() >= 5 && data.tagline.size() <= 200 &&
+        data.introDescription is string && data.introDescription.size() >= 10 && data.introDescription.size() <= 1000 &&
+        data.mission is string && data.mission.size() >= 10 && data.mission.size() <= 600 &&
+        data.vision is string && data.vision.size() >= 10 && data.vision.size() <= 600 &&
+        data.telephone is string && data.telephone.size() >= 7 && data.telephone.size() <= 30 && data.telephone.matches('^[0-9+\\-\\s()]+$') &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 7 && data.whatsappNumber.size() <= 30 && data.whatsappNumber.matches('^[0-9+\\-\\s()]+$') &&
+        data.whatsappUrl is string && data.whatsappUrl.size() >= 10 && data.whatsappUrl.size() <= 200 &&
+        data.publicEmail is string && data.publicEmail.size() <= 160 &&
+        (!('linkedinUrl' in data) || isValidOptionalUrl(data.linkedinUrl)) &&
+        (!('twitterUrl' in data) || isValidOptionalUrl(data.twitterUrl)) &&
+        (!('facebookUrl' in data) || isValidOptionalUrl(data.facebookUrl)) &&
+        (!('instagramUrl' in data) || isValidOptionalUrl(data.instagramUrl)) &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAdminConfig(data) {
+      return data.keys().hasAll(['destinationEmail', 'emailEnabled', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['destinationEmail', 'emailEnabled', 'updatedAt', 'updatedBy']) &&
+        data.destinationEmail is string && data.destinationEmail.size() <= 160 &&
+        (data.destinationEmail.size() == 0 || isValidEmail(data.destinationEmail)) &&
+        data.emailEnabled is bool &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'name', 'categorySlug', 'description', 'applications', 'specifications',
+          'packaging', 'storage', 'visualKey', 'displayOrder', 'isPublished', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'categorySlug', 'description', 'applications', 'specifications',
+          'packaging', 'storage', 'dataSheetUrl', 'visualKey', 'imageUrl',
+          'displayOrder', 'isPublished', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.categorySlug in [
+          'microbial-cultures', 'dairy-enzymes', 'food-processing-enzymes',
+          'brewing-enzymes', 'detergent-enzymes', 'animal-feed-enzymes'
+        ] &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 1500 &&
+        isValidStringArray(data.applications, 12) &&
+        data.specifications is string && data.specifications.size() >= 3 && data.specifications.size() <= 1000 &&
+        data.packaging is string && data.packaging.size() >= 3 && data.packaging.size() <= 500 &&
+        data.storage is string && data.storage.size() >= 3 && data.storage.size() <= 500 &&
+        (!('dataSheetUrl' in data) || isValidOptionalUrl(data.dataSheetUrl)) &&
+        data.visualKey is string && data.visualKey.size() >= 2 && data.visualKey.size() <= 80 &&
+        (!('imageUrl' in data) || isValidOptionalUrl(data.imageUrl)) &&
+        data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 1000 &&
+        data.isPublished is bool &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidIndustry(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'summary', 'description', 'applications',
+          'relatedCategories', 'visualKey', 'displayOrder', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'slug', 'summary', 'description', 'applications',
+          'relatedCategories', 'visualKey', 'imageUrl', 'displayOrder', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9-]+$') &&
+        data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 400 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 1500 &&
+        isValidStringArray(data.applications, 12) &&
+        isValidStringArray(data.relatedCategories, 12) &&
+        data.visualKey is string && data.visualKey.size() >= 2 && data.visualKey.size() <= 80 &&
+        (!('imageUrl' in data) || isValidOptionalUrl(data.imageUrl)) &&
+        data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 100 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidResource(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'type', 'summary', 'content',
+          'readingTime', 'isPublished', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'slug', 'type', 'summary', 'content',
+          'pdfUrl', 'pdfFileName', 'readingTime', 'isPublished', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 200 &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 120 && data.slug.matches('^[a-z0-9-]+$') &&
+        data.type in [
+          'Product Data Sheets', 'Application Guides',
+          'Technical Articles', 'Frequently Asked Questions'
+        ] &&
+        data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 600 &&
+        data.content is string && data.content.size() >= 10 && data.content.size() <= 8000 &&
+        (!('pdfUrl' in data) || isValidOptionalUrl(data.pdfUrl)) &&
+        (!('pdfFileName' in data) || (data.pdfFileName is string && data.pdfFileName.size() <= 160)) &&
+        data.readingTime is string && data.readingTime.size() >= 2 && data.readingTime.size() <= 40 &&
+        data.isPublished is bool &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll([
+          'fullName', 'companyName', 'businessEmail', 'phoneNumber', 'country',
+          'industry', 'productInterest', 'subject', 'message',
+          'status', 'notificationStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName', 'companyName', 'businessEmail', 'phoneNumber', 'country',
+          'industry', 'productInterest', 'subject', 'message',
+          'status', 'notificationStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 160 &&
+        isValidEmail(data.businessEmail) &&
+        data.phoneNumber is string && data.phoneNumber.size() >= 6 && data.phoneNumber.size() <= 40 && data.phoneNumber.matches('^[0-9+\\-\\s()]+$') &&
+        data.country is string && data.country.size() >= 2 && data.country.size() <= 100 &&
+        data.industry in [
+          'Dairy & Fermented Foods', 'Brewing & Beverage', 'Food Processing & Bakery',
+          'Detergent & Cleaning', 'Animal Feed & Nutrition', 'Other'
+        ] &&
+        data.productInterest in [
+          'Microbial Cultures', 'Dairy Enzymes', 'Food Processing Enzymes',
+          'Brewing Enzymes', 'Detergent Enzymes', 'Animal Feed Enzymes',
+          'Other', 'Not Sure Yet'
+        ] &&
+        data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 200 &&
+        data.message is string && data.message.size() >= 10 && data.message.size() <= 4000 &&
+        data.status in ['new', 'in_review', 'responded', 'archived'] &&
+        data.notificationStatus in ['pending_email_config', 'sent', 'failed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        isValidEmail(data.email) &&
+        data.role == 'admin' &&
+        data.createdAt == request.time;
+    }
+
+    // --- Collection Rules ---
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isValidId(settingId) && isAdmin() && isValidSiteSettings(incoming());
+      allow update: if isValidId(settingId) && isAdmin() && isValidSiteSettings(incoming());
+      allow delete: if false;
+    }
+
+    match /adminConfig/{configId} {
+      allow get: if isValidId(configId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(configId) && isAdmin() && isValidAdminConfig(incoming());
+      allow delete: if false;
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isValidId(productId) && isAdmin() && isValidProduct(incoming());
+      allow update: if isValidId(productId) && isAdmin() && isValidProduct(incoming());
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    match /industries/{industryId} {
+      allow get: if isValidId(industryId);
+      allow list: if true;
+      allow create: if isValidId(industryId) && isAdmin() && isValidIndustry(incoming());
+      allow update: if isValidId(industryId) && isAdmin() && isValidIndustry(incoming());
+      allow delete: if isValidId(industryId) && isAdmin();
+    }
+
+    match /resources/{resourceId} {
+      allow get: if isValidId(resourceId);
+      allow list: if true;
+      allow create: if isValidId(resourceId) && isAdmin() && isValidResource(incoming());
+      allow update: if isValidId(resourceId) && isAdmin() && isValidResource(incoming());
+      allow delete: if isValidId(resourceId) && isAdmin();
+    }
+
+    match /enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(enquiryId) &&
+        isAdmin() &&
+        isValidEnquiry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notificationStatus', 'updatedAt']);
+      allow delete: if isValidId(enquiryId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isBootstrappedAdmin() && isValidAdminUser(incoming());
+      allow delete: if isValidId(adminId) && isBootstrappedAdmin();
+      allow update: if false;
+    }
+  }
+}

@@ -1,0 +1,266 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Publicly editable corporate profile, contact details, and social media links for Crystal Zymes.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "tagline": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "introDescription": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "mission": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "vision": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "telephone": { "type": "string", "minLength": 7, "maxLength": 30, "pattern": "^[0-9+\\-\\s()]+$" },
+        "whatsappNumber": { "type": "string", "minLength": 7, "maxLength": 30, "pattern": "^[0-9+\\-\\s()]+$" },
+        "whatsappUrl": { "type": "string", "minLength": 10, "maxLength": 200 },
+        "publicEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "linkedinUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "twitterUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "facebookUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "instagramUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "companyName",
+        "tagline",
+        "introDescription",
+        "mission",
+        "vision",
+        "telephone",
+        "whatsappNumber",
+        "whatsappUrl",
+        "publicEmail",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AdminNotificationConfig": {
+      "title": "AdminNotificationConfig",
+      "description": "Private administrator-only notification routing configuration.",
+      "type": "object",
+      "properties": {
+        "destinationEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "emailEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["destinationEmail", "emailEnabled", "updatedAt", "updatedBy"]
+    },
+    "ProductItem": {
+      "title": "ProductItem",
+      "description": "B2B industrial enzyme or microbial culture catalogue entry.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "categorySlug": {
+          "type": "string",
+          "enum": [
+            "microbial-cultures",
+            "dairy-enzymes",
+            "food-processing-enzymes",
+            "brewing-enzymes",
+            "detergent-enzymes",
+            "animal-feed-enzymes"
+          ]
+        },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "applications": { "type": "array", "description": "Up to 12 industrial application labels." },
+        "specifications": { "type": "string", "minLength": 3, "maxLength": 1000 },
+        "packaging": { "type": "string", "minLength": 3, "maxLength": 500 },
+        "storage": { "type": "string", "minLength": 3, "maxLength": 500 },
+        "dataSheetUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "visualKey": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "displayOrder": { "type": "number" },
+        "isPublished": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "categorySlug",
+        "description",
+        "applications",
+        "specifications",
+        "packaging",
+        "storage",
+        "visualKey",
+        "displayOrder",
+        "isPublished",
+        "updatedAt"
+      ]
+    },
+    "IndustrySection": {
+      "title": "IndustrySection",
+      "description": "Industry solution profile and applications.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-z0-9-]+$" },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "applications": { "type": "array", "description": "Up to 12 verified industry applications." },
+        "relatedCategories": { "type": "array", "description": "Up to 12 related product category names." },
+        "visualKey": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "displayOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "slug",
+        "summary",
+        "description",
+        "applications",
+        "relatedCategories",
+        "visualKey",
+        "displayOrder",
+        "updatedAt"
+      ]
+    },
+    "ResourceItem": {
+      "title": "ResourceItem",
+      "description": "Technical resource article, application guide, data sheet, or FAQ.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "Product Data Sheets",
+            "Application Guides",
+            "Technical Articles",
+            "Frequently Asked Questions"
+          ]
+        },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 8000 },
+        "pdfUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "pdfFileName": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "readingTime": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "isPublished": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "slug",
+        "type",
+        "summary",
+        "content",
+        "readingTime",
+        "isPublished",
+        "updatedAt"
+      ]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "B2B product or technical consultation enquiry submitted by a prospective customer.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "businessEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "phoneNumber": { "type": "string", "minLength": 6, "maxLength": 40, "pattern": "^[0-9+\\-\\s()]+$" },
+        "country": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "industry": {
+          "type": "string",
+          "enum": [
+            "Dairy & Fermented Foods",
+            "Brewing & Beverage",
+            "Food Processing & Bakery",
+            "Detergent & Cleaning",
+            "Animal Feed & Nutrition",
+            "Other"
+          ]
+        },
+        "productInterest": {
+          "type": "string",
+          "enum": [
+            "Microbial Cultures",
+            "Dairy Enzymes",
+            "Food Processing Enzymes",
+            "Brewing Enzymes",
+            "Detergent Enzymes",
+            "Animal Feed Enzymes",
+            "Other",
+            "Not Sure Yet"
+          ]
+        },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "status": {
+          "type": "string",
+          "enum": ["new", "in_review", "responded", "archived"]
+        },
+        "notificationStatus": {
+          "type": "string",
+          "enum": ["pending_email_config", "sent", "failed"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fullName",
+        "companyName",
+        "businessEmail",
+        "phoneNumber",
+        "country",
+        "industry",
+        "productInterest",
+        "subject",
+        "message",
+        "status",
+        "notificationStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Crystal Zymes administrator record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Public corporate profile, contact phone/WhatsApp, editable email placeholder, and social links."
+    },
+    "/adminConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AdminNotificationConfig" },
+      "description": "Private administrator-only notification email configuration."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductItem" },
+      "description": "Public B2B product catalogue items editable by administrators."
+    },
+    "/industries/{industryId}": {
+      "schema": { "$ref": "#/entities/IndustrySection" },
+      "description": "Public industry solution sections editable by administrators."
+    },
+    "/resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/ResourceItem" },
+      "description": "Public technical resources, guides, articles, FAQs, and uploaded PDF links editable by administrators."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "B2B enquiry submissions. Public create with strict schema validation; admin-only read, list, update, and delete."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized administrator accounts."
+    }
+  }
+}
